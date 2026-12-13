@@ -11,7 +11,7 @@ export const MIN_SPLIT_PERCENT = 50;
 export const MAX_SPLIT_PERCENT = 80;
 
 /**
- * Chat text sizes, as multiples of the size Bondage Club itself uses (its own Small/Medium/Large preference).
+ * Chat text sizes, as multiples of the size the game itself uses (its own Small/Medium/Large preference).
  * "Large" leaves the game's size unchanged.
  */
 export const CHAT_FONT_SIZES: { label: string; scale: number }[] = [

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3 (December 2026)
+
+### Changed
+
+- Uses the game's own helpers instead of copies: `ElementIsScrolledToEnd`, `ElementScrollToEnd`, `ElementCheckVisibility`, `CommonClamp`, `CommonParseInt`, `MainCanvasWidth` and `MainCanvasHeight`. If the game changes how any of these work, Better Chat follows.
+- Settings are read when the mod starts rather than as soon as the script loads, so the game's helpers are always in place first.
+
 ## 1.0.2 (December 2026)
 
 ### Fixed

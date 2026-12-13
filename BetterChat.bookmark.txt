@@ -1,0 +1,1 @@
+javascript:(function(){const n=document.createElement("script");n.setAttribute("language","JavaScript");n.setAttribute("crossorigin","anonymous");n.setAttribute("src","https://thesecretcoder123.github.io/BetterChat/bundle.js?v="+Date.now());n.onload=()=>n.remove();document.head.appendChild(n);})();

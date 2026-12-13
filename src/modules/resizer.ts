@@ -15,7 +15,8 @@ const FONT_CLASS = "bcc-chat-font";
  * stands down (its hooks pass straight through), so the two never fight over the same game functions.
  */
 export function qocResizerInCharge(): boolean {
-    return isModLoaded("QoC") && qocResizerEnabled();
+    // QoC 1.3.0 and later have no resizer, so also check that its resizer code is actually running
+    return isModLoaded("QoC") && !!document.getElementById("qoc-resizer-styles") && qocResizerEnabled();
 }
 
 /** Whether Better Chat's resizer is the one in charge */

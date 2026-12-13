@@ -2,7 +2,7 @@
 // @name Better Chat
 // @namespace https://www.bondageprojects.com/
 // @version 1.0.1
-// @description A resizable chat, adjustable text size and separate whisper panels for Bondage Club
+// @description A resizable chat, adjustable text size and separate whisper panels for BC
 // @author TheSecretCoder123
 // @match *://*.bondageprojects.com/*
 // @match *://bondageprojects.com/*

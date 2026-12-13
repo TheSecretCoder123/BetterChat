@@ -1,13 +1,13 @@
 {
   "name": "better-chat",
   "version": "1.0.1",
-  "description": "Better Chat - a resizable chat, adjustable text size and separate whisper panels for Bondage Club",
+  "description": "Better Chat - a resizable chat, adjustable text size and separate whisper panels for BC",
   "private": true,
   "scripts": {
     "build": "node ./scripts/build.mjs",
     "typecheck": "tsc --noEmit"
   },
-  "keywords": ["bondage-club", "fusam", "chat", "whisper"],
+  "keywords": ["bc", "fusam", "chat", "whisper"],
   "author": "TheSecretCoder123",
   "license": "MIT",
   "dependencies": {

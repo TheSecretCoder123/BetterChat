@@ -1,6 +1,6 @@
 # Better Chat
 
-A [Bondage Club](https://www.bondageprojects.com/) add-on that makes the chat easier to live with:
+An add-on for the BC browser game that makes the chat easier to live with:
 
 - **Whisper panel.** Whispers leave the room chat and go into a panel underneath it, with a tab for each person, an unread count on each tab and a typing box of its own. The room chat's typing box is then always public, so a whisper can't slip out to the whole room.
 - **Resizable chat.** Drag the bar between the characters and the chat to share the screen the way you like. Busy rooms are laid out in up to four rows so everyone stays as large as possible.
@@ -23,7 +23,7 @@ Settings are under **Preferences > Extensions > Better Chat**. They're kept in y
 - **Panel size:** drag the panel's top edge to resize it, or press the arrow to shrink it down to just its tabs. Double-click the edge to reset its height.
 - **Closing tabs:** close a tab with its ×, or by middle-clicking it. When someone leaves the room their tab is crossed out but keeps its history until you close it.
 
-A few things work differently from plain Bondage Club:
+A few things work differently from the plain game:
 
 - Emotes typed in the panel (`*waves`, `/me waves`) are whispered as text. In the game an emote typed while whispering goes to the whole room.
 - Whispers are sent through the game's own functions. Gags, owner rules (including blocked whispering) and other add-ons' hooks apply just as they do to any whisper.

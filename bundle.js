@@ -449,10 +449,18 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function setDividerHidden() {
     if (dividerElement && dividerElement.style.display !== "none") dividerElement.style.display = "none";
   }
+  function chatColumnVisible(chat) {
+    if (!chat || chat.hidden) return false;
+    if (typeof chat.checkVisibility === "function") return chat.checkVisibility();
+    return chat.offsetParent !== null || getComputedStyle(chat).position === "fixed";
+  }
   function updateDividerPosition() {
     if (!dividerElement) return;
     const wrapper = document.getElementById("chat-room-wrapper");
-    if (!isCharacterViewActive() || !resizerActive() || !settings.resizer.showDivider || typeof CurrentCharacter !== "undefined" && CurrentCharacter !== null || wrapper !== null && wrapper.hidden) {
+    const chat = document.getElementById("chat-room-div");
+    if (!isCharacterViewActive() || !resizerActive() || !settings.resizer.showDivider || typeof CurrentCharacter !== "undefined" && CurrentCharacter !== null || wrapper !== null && wrapper.hidden || // The divider separates the characters from the chat, so it goes whenever the chat isn't on screen
+    // (character dialogs, profiles and anything else drawn over the chat column)
+    !chatColumnVisible(chat)) {
       setDividerHidden();
       return;
     }
@@ -737,6 +745,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         document.body?.classList.remove(ACTIVE_CLASS);
       }
     }, 500);
+    setInterval(() => {
+      if (dividerElement && dividerElement.style.display !== "none") updateDividerPosition();
+    }, 100);
     applyChatDimensions();
   }
 
@@ -997,6 +1008,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
     renderTabs();
     updateVisibility();
     if (tab.member === activeMember && (fromPlayer || atEnd)) scrollToEnd();
+  }
+  function isWhisper(div) {
+    return div.classList.contains("ChatMessageWhisper") && !div.classList.contains("ChatMessageBeep");
   }
   function routeWhisper(div) {
     const member = partnerOf(div);
@@ -1310,7 +1324,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       }
       if (!whispersEnabled()) continue;
       for (const node of r.addedNodes) {
-        if (node instanceof HTMLElement && node.classList.contains("ChatMessageWhisper") && node.parentElement === observedLog) {
+        if (node instanceof HTMLElement && isWhisper(node) && node.parentElement === observedLog) {
           routeWhisper(node);
         }
       }
@@ -1575,7 +1589,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const result = next(args);
       const div = args[0];
       if (whispersEnabled() && div instanceof HTMLElement) {
-        if (div.classList.contains("ChatMessageWhisper")) {
+        if (isWhisper(div)) {
           routeWhisper(div);
         } else if (sendingFor != null && div.classList.contains("ChatMessageLocalMessage")) {
           addToTab(ensureTab(sendingFor), div, true);
@@ -1635,6 +1649,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
         if (!button) return;
         const message = button.parentElement;
         if (!message?.classList.contains("ChatMessage")) return;
+        if (message.classList.contains("ChatMessageBeep")) return;
+        if (button.classList.contains("ReplyButton") && !message.classList.contains("ChatMessageWhisper")) return;
         if (!message.closest(`#TextAreaChatLog, #${LOG_ID}`)) return;
         const sender = parseMember(message.dataset.sender);
         const member = message.classList.contains("ChatMessageWhisper") ? partnerOf(message) : sender;

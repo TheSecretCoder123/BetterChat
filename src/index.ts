@@ -1,4 +1,5 @@
 import { MOD_FULL_NAME, VERSION, log } from "./sdk";
+import { loadSettings } from "./settings";
 import { initResizer, applyChatDimensions } from "./modules/resizer";
 import { initWhisperDock } from "./modules/whisperDock";
 import { registerSettingsScreen } from "./ui/settingsScreen";
@@ -11,6 +12,7 @@ declare global {
 
 function start(): void {
     try {
+        loadSettings();
         initResizer();
         initWhisperDock();
         registerSettingsScreen();

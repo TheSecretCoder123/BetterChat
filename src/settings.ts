@@ -3,9 +3,6 @@
  * so a phone and a laptop can sensibly differ, and nothing is sent to the server.
  */
 
-export const CANVAS_WIDTH = 2000;
-export const CANVAS_HEIGHT = 1000;
-
 export const DEFAULT_SPLIT_PERCENT = 50;
 export const MIN_SPLIT_PERCENT = 50;
 export const MAX_SPLIT_PERCENT = 80;
@@ -55,8 +52,9 @@ function defaults(): BetterChatSettings {
     };
 }
 
-function clamp(n: unknown, min: number, max: number, fallback: number): number {
-    return typeof n === "number" && Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
+/** A saved number, rounded and kept in range with the game's CommonClamp, or the default if it isn't a number */
+function savedNumber(n: unknown, min: number, max: number, fallback: number): number {
+    return typeof n === "number" && Number.isFinite(n) ? CommonClamp(Math.round(n), min, max) : fallback;
 }
 
 function sanitise(raw: any): BetterChatSettings {
@@ -64,13 +62,13 @@ function sanitise(raw: any): BetterChatSettings {
     return {
         resizer: {
             enabled: typeof raw?.resizer?.enabled === "boolean" ? raw.resizer.enabled : d.resizer.enabled,
-            splitPercent: clamp(raw?.resizer?.splitPercent, MIN_SPLIT_PERCENT, MAX_SPLIT_PERCENT, d.resizer.splitPercent),
+            splitPercent: savedNumber(raw?.resizer?.splitPercent, MIN_SPLIT_PERCENT, MAX_SPLIT_PERCENT, d.resizer.splitPercent),
             showDivider: typeof raw?.resizer?.showDivider === "boolean" ? raw.resizer.showDivider : d.resizer.showDivider,
         },
-        fontSize: clamp(raw?.fontSize, 0, CHAT_FONT_SIZES.length - 1, d.fontSize),
+        fontSize: savedNumber(raw?.fontSize, 0, CHAT_FONT_SIZES.length - 1, d.fontSize),
         whispers: {
             enabled: typeof raw?.whispers?.enabled === "boolean" ? raw.whispers.enabled : d.whispers.enabled,
-            dockPercent: clamp(raw?.whispers?.dockPercent, MIN_DOCK_PERCENT, MAX_DOCK_PERCENT, d.whispers.dockPercent),
+            dockPercent: savedNumber(raw?.whispers?.dockPercent, MIN_DOCK_PERCENT, MAX_DOCK_PERCENT, d.whispers.dockPercent),
             collapsed: typeof raw?.whispers?.collapsed === "boolean" ? raw.whispers.collapsed : d.whispers.collapsed,
         },
     };
@@ -104,7 +102,12 @@ function load(): BetterChatSettings {
     return sanitise(migrated ? { ...defaults(), ...migrated } : defaults());
 }
 
-export const settings: BetterChatSettings = load();
+/** Filled in by loadSettings() when the mod starts, after the game's own scripts are in place */
+export const settings = defaults();
+
+export function loadSettings(): void {
+    Object.assign(settings, load());
+}
 
 export function saveSettings(): void {
     try {

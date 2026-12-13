@@ -1,0 +1,125 @@
+/**
+ * Better Chat keeps its settings in this browser only (localStorage). They are display preferences,
+ * so a phone and a laptop can sensibly differ, and nothing is sent to the server.
+ */
+
+export const CANVAS_WIDTH = 2000;
+export const CANVAS_HEIGHT = 1000;
+
+export const DEFAULT_SPLIT_PERCENT = 50;
+export const MIN_SPLIT_PERCENT = 50;
+export const MAX_SPLIT_PERCENT = 80;
+
+/**
+ * Chat text sizes, as multiples of the size Bondage Club itself uses (its own Small/Medium/Large preference).
+ * "Large" leaves the game's size unchanged.
+ */
+export const CHAT_FONT_SIZES: { label: string; scale: number }[] = [
+    { label: "Very Small", scale: 0.6 },
+    { label: "Small", scale: 0.72 },
+    { label: "Medium", scale: 0.85 },
+    { label: "Large (game default)", scale: 1 },
+    { label: "Very Large", scale: 1.2 },
+];
+export const DEFAULT_CHAT_FONT_SIZE = 3;
+
+export const DEFAULT_DOCK_PERCENT = 35;
+export const MIN_DOCK_PERCENT = 15;
+export const MAX_DOCK_PERCENT = 70;
+
+export interface BetterChatSettings {
+    resizer: {
+        enabled: boolean;
+        /** Graphic view width, as a percentage of the screen (50 to 80) */
+        splitPercent: number;
+        showDivider: boolean;
+    };
+    /** Index into CHAT_FONT_SIZES */
+    fontSize: number;
+    whispers: {
+        enabled: boolean;
+        /** Whisper panel height, as a percentage of the chat column */
+        dockPercent: number;
+        collapsed: boolean;
+    };
+}
+
+const STORAGE_KEY = "BetterChat.Settings";
+const QOC_PREFS_KEY = "QOC_CLIENT_PREFERENCES";
+
+function defaults(): BetterChatSettings {
+    return {
+        resizer: { enabled: true, splitPercent: DEFAULT_SPLIT_PERCENT, showDivider: true },
+        fontSize: DEFAULT_CHAT_FONT_SIZE,
+        whispers: { enabled: true, dockPercent: DEFAULT_DOCK_PERCENT, collapsed: false },
+    };
+}
+
+function clamp(n: unknown, min: number, max: number, fallback: number): number {
+    return typeof n === "number" && Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
+}
+
+function sanitise(raw: any): BetterChatSettings {
+    const d = defaults();
+    return {
+        resizer: {
+            enabled: typeof raw?.resizer?.enabled === "boolean" ? raw.resizer.enabled : d.resizer.enabled,
+            splitPercent: clamp(raw?.resizer?.splitPercent, MIN_SPLIT_PERCENT, MAX_SPLIT_PERCENT, d.resizer.splitPercent),
+            showDivider: typeof raw?.resizer?.showDivider === "boolean" ? raw.resizer.showDivider : d.resizer.showDivider,
+        },
+        fontSize: clamp(raw?.fontSize, 0, CHAT_FONT_SIZES.length - 1, d.fontSize),
+        whispers: {
+            enabled: typeof raw?.whispers?.enabled === "boolean" ? raw.whispers.enabled : d.whispers.enabled,
+            dockPercent: clamp(raw?.whispers?.dockPercent, MIN_DOCK_PERCENT, MAX_DOCK_PERCENT, d.whispers.dockPercent),
+            collapsed: typeof raw?.whispers?.collapsed === "boolean" ? raw.whispers.collapsed : d.whispers.collapsed,
+        },
+    };
+}
+
+/** On first run, carry over the split and text size from Quality of Club's chat resizer, if it was used here */
+function fromQoC(): Partial<BetterChatSettings> | null {
+    try {
+        const raw = localStorage.getItem(QOC_PREFS_KEY);
+        const r = raw ? JSON.parse(raw)?.chatResizer : null;
+        if (!r || typeof r !== "object") return null;
+        return {
+            resizer: {
+                enabled: true,
+                splitPercent: r.splitPercent ?? DEFAULT_SPLIT_PERCENT,
+                showDivider: r.showDivider ?? true,
+            },
+            fontSize: r.fontSize ?? DEFAULT_CHAT_FONT_SIZE,
+        };
+    } catch {
+        return null;
+    }
+}
+
+function load(): BetterChatSettings {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return sanitise(JSON.parse(raw));
+    } catch {}
+    const migrated = fromQoC();
+    return sanitise(migrated ? { ...defaults(), ...migrated } : defaults());
+}
+
+export const settings: BetterChatSettings = load();
+
+export function saveSettings(): void {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    } catch (e) {
+        console.warn("[Better Chat] Could not save settings", e);
+    }
+}
+
+/** Quality of Club's own chat resizer, if that mod is loaded with its resizer switched on */
+export function qocResizerEnabled(): boolean {
+    try {
+        const raw = localStorage.getItem(QOC_PREFS_KEY);
+        return !!(raw && JSON.parse(raw)?.chatResizer?.enabled);
+    } catch {
+        return false;
+    }
+}

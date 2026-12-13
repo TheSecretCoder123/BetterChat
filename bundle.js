@@ -196,7 +196,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
 
   // src/sdk.ts
   var import_bondage_club_mod_sdk = __toESM(require_bcmodsdk());
-  var VERSION = "1.0.0";
+  var VERSION = "1.0.1";
   var MOD_NAME = "BetterChat";
   var MOD_FULL_NAME = "Better Chat";
   var REPOSITORY = "https://github.com/TheSecretCoder123/BetterChat";

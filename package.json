@@ -1,6 +1,6 @@
 {
   "name": "better-chat",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Better Chat - a resizable chat, adjustable text size and separate whisper panels for Bondage Club",
   "private": true,
   "scripts": {

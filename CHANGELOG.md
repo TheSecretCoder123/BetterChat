@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 (December 2026)
+
+### Fixed
+
+- Better Chat only leaves the chat width to Quality of Club when QoC's resizer is actually loaded. Quality of Club 1.3.0 no longer has a resizer, and a setting left over from an older QoC could otherwise switch Better Chat's resizer off.
+
 ## 1.0.0 (December 2026)
 
 First release.

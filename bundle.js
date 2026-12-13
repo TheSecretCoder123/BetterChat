@@ -328,7 +328,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   var ACTIVE_CLASS = "bcc-resizer-active";
   var FONT_CLASS = "bcc-chat-font";
   function qocResizerInCharge() {
-    return isModLoaded("QoC") && qocResizerEnabled();
+    return isModLoaded("QoC") && !!document.getElementById("qoc-resizer-styles") && qocResizerEnabled();
   }
   function resizerActive() {
     return settings.resizer.enabled && !qocResizerInCharge();

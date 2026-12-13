@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2 (December 2026)
+
+### Fixed
+
+- **Replying to a beep from the chat opened a whisper tab** when the person was in the same room, so a reply typed there went as a whisper. The beep's reply arrow now works as it does in the game and puts `/beep` in the room's typing box. Beeps are also never moved into the whisper panel, even if another add-on styles them like whispers.
+- **The drag bar's line showed through character dialogs** and other screens drawn over the chat. It now hides whenever the chat column isn't on screen.
+
 ## 1.0.1 (December 2026)
 
 ### Fixed

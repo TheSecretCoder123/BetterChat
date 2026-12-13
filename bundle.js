@@ -235,8 +235,6 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
 
   // src/settings.ts
-  var CANVAS_WIDTH = 2e3;
-  var CANVAS_HEIGHT = 1e3;
   var DEFAULT_SPLIT_PERCENT = 50;
   var MIN_SPLIT_PERCENT = 50;
   var MAX_SPLIT_PERCENT = 80;
@@ -260,21 +258,21 @@ One of mods you are using is using an old version of SDK. It will work for now b
       whispers: { enabled: true, dockPercent: DEFAULT_DOCK_PERCENT, collapsed: false }
     };
   }
-  function clamp(n, min, max, fallback) {
-    return typeof n === "number" && Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
+  function savedNumber(n, min, max, fallback) {
+    return typeof n === "number" && Number.isFinite(n) ? CommonClamp(Math.round(n), min, max) : fallback;
   }
   function sanitise(raw) {
     const d = defaults();
     return {
       resizer: {
         enabled: typeof raw?.resizer?.enabled === "boolean" ? raw.resizer.enabled : d.resizer.enabled,
-        splitPercent: clamp(raw?.resizer?.splitPercent, MIN_SPLIT_PERCENT, MAX_SPLIT_PERCENT, d.resizer.splitPercent),
+        splitPercent: savedNumber(raw?.resizer?.splitPercent, MIN_SPLIT_PERCENT, MAX_SPLIT_PERCENT, d.resizer.splitPercent),
         showDivider: typeof raw?.resizer?.showDivider === "boolean" ? raw.resizer.showDivider : d.resizer.showDivider
       },
-      fontSize: clamp(raw?.fontSize, 0, CHAT_FONT_SIZES.length - 1, d.fontSize),
+      fontSize: savedNumber(raw?.fontSize, 0, CHAT_FONT_SIZES.length - 1, d.fontSize),
       whispers: {
         enabled: typeof raw?.whispers?.enabled === "boolean" ? raw.whispers.enabled : d.whispers.enabled,
-        dockPercent: clamp(raw?.whispers?.dockPercent, MIN_DOCK_PERCENT, MAX_DOCK_PERCENT, d.whispers.dockPercent),
+        dockPercent: savedNumber(raw?.whispers?.dockPercent, MIN_DOCK_PERCENT, MAX_DOCK_PERCENT, d.whispers.dockPercent),
         collapsed: typeof raw?.whispers?.collapsed === "boolean" ? raw.whispers.collapsed : d.whispers.collapsed
       }
     };
@@ -305,7 +303,10 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const migrated = fromQoC();
     return sanitise(migrated ? { ...defaults(), ...migrated } : defaults());
   }
-  var settings = load();
+  var settings = defaults();
+  function loadSettings() {
+    Object.assign(settings, load());
+  }
   function saveSettings() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
@@ -353,7 +354,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
   }
   function setChatFontSize(index, persist = true) {
-    settings.fontSize = Math.max(0, Math.min(CHAT_FONT_SIZES.length - 1, Math.round(index)));
+    settings.fontSize = CommonClamp(Math.round(index), 0, CHAT_FONT_SIZES.length - 1);
     if (persist) saveSettings();
     applyChatFontSize();
   }
@@ -390,11 +391,11 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function getGraphicWidth() {
     if (!resizerActive()) return 1e3;
-    const pct = Math.max(MIN_SPLIT_PERCENT, Math.min(MAX_SPLIT_PERCENT, settings.resizer.splitPercent));
-    return Math.round(pct / 100 * CANVAS_WIDTH);
+    const pct = CommonClamp(settings.resizer.splitPercent, MIN_SPLIT_PERCENT, MAX_SPLIT_PERCENT);
+    return Math.round(pct / 100 * MainCanvasWidth);
   }
   function setSplitPercent(percent, persist = true) {
-    const clamped = Math.max(MIN_SPLIT_PERCENT, Math.min(MAX_SPLIT_PERCENT, Math.round(percent)));
+    const clamped = CommonClamp(Math.round(percent), MIN_SPLIT_PERCENT, MAX_SPLIT_PERCENT);
     settings.resizer.splitPercent = clamped;
     if (persist) saveSettings();
     applyChatDimensions();
@@ -430,7 +431,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       if (typeof ChatRoomDivRect !== "undefined" && Array.isArray(ChatRoomDivRect)) {
         ChatRoomDivRect[0] = graphicWidth + 5;
         ChatRoomDivRect[1] = 2;
-        ChatRoomDivRect[2] = CANVAS_WIDTH - graphicWidth - 12;
+        ChatRoomDivRect[2] = MainCanvasWidth - graphicWidth - 12;
         ChatRoomDivRect[3] = 998;
       }
       if (isInChatRoom() && typeof ChatRoomResize === "function") {
@@ -450,9 +451,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     if (dividerElement && dividerElement.style.display !== "none") dividerElement.style.display = "none";
   }
   function chatColumnVisible(chat) {
-    if (!chat || chat.hidden) return false;
-    if (typeof chat.checkVisibility === "function") return chat.checkVisibility();
-    return chat.offsetParent !== null || getComputedStyle(chat).position === "fixed";
+    return !!chat && !chat.hidden && ElementCheckVisibility(chat);
   }
   function updateDividerPosition() {
     if (!dividerElement) return;
@@ -471,7 +470,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     const rect = canvas.getBoundingClientRect();
     const graphicWidth = getGraphicWidth();
-    const scaleX = rect.width / CANVAS_WIDTH;
+    const scaleX = rect.width / MainCanvasWidth;
     const dividerX = rect.left + graphicWidth * scaleX;
     const left = `${dividerX - 5}px`;
     const top = `${rect.top}px`;
@@ -536,8 +535,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const canvas = typeof MainCanvas !== "undefined" ? MainCanvas.canvas : document.getElementById("MainCanvas");
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
-      const canvasX = (e.clientX - rect.left) / rect.width * CANVAS_WIDTH;
-      setSplitPercent(canvasX / CANVAS_WIDTH * 100, false);
+      const canvasX = (e.clientX - rect.left) / rect.width * MainCanvasWidth;
+      setSplitPercent(canvasX / MainCanvasWidth * 100, false);
     });
     const endDrag = (e) => {
       if (!isDragging) return;
@@ -618,7 +617,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
         } else if (typeof ChatRoomDivRect !== "undefined" && Array.isArray(ChatRoomDivRect)) {
           ChatRoomDivRect[0] = w + 5;
           ChatRoomDivRect[1] = 2;
-          ChatRoomDivRect[2] = CANVAS_WIDTH - w - 12;
+          ChatRoomDivRect[2] = MainCanvasWidth - w - 12;
           ChatRoomDivRect[3] = 998;
         }
       }
@@ -643,7 +642,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
           return next(args);
         }
         const graphicWidth = getGraphicWidth();
-        if (MouseIn(0, 0, graphicWidth, CANVAS_HEIGHT)) {
+        if (MouseIn(0, 0, graphicWidth, MainCanvasHeight)) {
           if (typeof ChatRoomActiveView !== "undefined" && ChatRoomActiveView && ChatRoomActiveView.Click) {
             return ChatRoomActiveView.Click(event);
           }
@@ -779,9 +778,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return typeof Player !== "undefined" && typeof Player.MemberNumber === "number" ? Player.MemberNumber : null;
   }
   function parseMember(value) {
-    if (value == null || value === "") return null;
-    const n = Number.parseInt(value, 10);
-    return Number.isFinite(n) ? n : null;
+    return value ? CommonParseInt(value) : null;
   }
   function partnerOf(div) {
     const sender = parseMember(div.dataset.sender);
@@ -803,11 +800,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     }
     return tabs.get(member)?.name ?? `#${member}`;
   }
-  function isScrolledToEnd(el2) {
-    return el2.scrollHeight - el2.scrollTop - el2.clientHeight < 8;
-  }
   function scrollToEnd() {
-    if (logEl) logEl.scrollTop = logEl.scrollHeight;
+    if (logEl) ElementScrollToEnd(logEl);
   }
   function mainInput() {
     return document.getElementById("InputChat");
@@ -978,7 +972,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   }
   function applyDockHeight() {
     if (!dock) return;
-    const pct = Math.max(MIN_DOCK_PERCENT, Math.min(MAX_DOCK_PERCENT, settings.whispers.dockPercent));
+    const pct = CommonClamp(settings.whispers.dockPercent, MIN_DOCK_PERCENT, MAX_DOCK_PERCENT);
     dock.style.height = settings.whispers.collapsed ? "auto" : `${pct}%`;
   }
   function refreshWhisperDock() {
@@ -996,7 +990,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   function addToTab(tab, div, fromPlayer) {
     buildDock();
     const visible = tab.member === activeMember && !settings.whispers.collapsed && !!dock && !dock.hidden;
-    const atEnd = !logEl || isScrolledToEnd(logEl);
+    const atEnd = !logEl || ElementIsScrolledToEnd(logEl);
     div.removeAttribute("hidden");
     tab.log.appendChild(div);
     while (tab.log.childElementCount > MAX_MESSAGES_PER_TAB) tab.log.firstElementChild?.remove();
@@ -1294,7 +1288,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       const rect = dock.parentElement.getBoundingClientRect();
       if (rect.height <= 0) return;
       const pct = (rect.bottom - e.clientY) / rect.height * 100;
-      settings.whispers.dockPercent = Math.round(Math.max(MIN_DOCK_PERCENT, Math.min(MAX_DOCK_PERCENT, pct)));
+      settings.whispers.dockPercent = CommonClamp(Math.round(pct), MIN_DOCK_PERCENT, MAX_DOCK_PERCENT);
       applyDockHeight();
     });
     const end = (e) => {
@@ -1897,6 +1891,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
   // src/index.ts
   function start() {
     try {
+      loadSettings();
       initResizer();
       initWhisperDock();
       registerSettingsScreen();

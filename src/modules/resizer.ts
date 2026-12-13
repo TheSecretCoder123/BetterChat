@@ -1,5 +1,5 @@
 import {
-    settings, saveSettings, qocResizerEnabled, CANVAS_WIDTH, CANVAS_HEIGHT, DEFAULT_SPLIT_PERCENT,
+    settings, saveSettings, qocResizerEnabled, DEFAULT_SPLIT_PERCENT,
     MIN_SPLIT_PERCENT, MAX_SPLIT_PERCENT, CHAT_FONT_SIZES, DEFAULT_CHAT_FONT_SIZE,
 } from "../settings";
 import { hook, HookPriority, isModLoaded } from "../sdk";
@@ -55,7 +55,7 @@ export function applyChatFontSize(): void {
 
 /** Sets the chat text size (an index into CHAT_FONT_SIZES) and applies it */
 export function setChatFontSize(index: number, persist: boolean = true): void {
-    settings.fontSize = Math.max(0, Math.min(CHAT_FONT_SIZES.length - 1, Math.round(index)));
+    settings.fontSize = CommonClamp(Math.round(index), 0, CHAT_FONT_SIZES.length - 1);
     if (persist) saveSettings();
     applyChatFontSize();
 }
@@ -124,8 +124,8 @@ function isCharacterViewActive(): boolean {
  */
 export function getGraphicWidth(): number {
     if (!resizerActive()) return 1000;
-    const pct = Math.max(MIN_SPLIT_PERCENT, Math.min(MAX_SPLIT_PERCENT, settings.resizer.splitPercent));
-    return Math.round((pct / 100) * CANVAS_WIDTH);
+    const pct = CommonClamp(settings.resizer.splitPercent, MIN_SPLIT_PERCENT, MAX_SPLIT_PERCENT);
+    return Math.round((pct / 100) * MainCanvasWidth);
 }
 
 /**
@@ -133,7 +133,7 @@ export function getGraphicWidth(): number {
  * Pass persist = false while dragging, so the account settings are not synced to the server on every mouse move.
  */
 export function setSplitPercent(percent: number, persist: boolean = true): void {
-    const clamped = Math.max(MIN_SPLIT_PERCENT, Math.min(MAX_SPLIT_PERCENT, Math.round(percent)));
+    const clamped = CommonClamp(Math.round(percent), MIN_SPLIT_PERCENT, MAX_SPLIT_PERCENT);
     settings.resizer.splitPercent = clamped;
     if (persist) saveSettings();
     applyChatDimensions();
@@ -181,7 +181,7 @@ export function applyChatDimensions(): void {
         if (typeof ChatRoomDivRect !== "undefined" && Array.isArray(ChatRoomDivRect)) {
             ChatRoomDivRect[0] = graphicWidth + 5;
             ChatRoomDivRect[1] = 2;
-            ChatRoomDivRect[2] = CANVAS_WIDTH - graphicWidth - 12;
+            ChatRoomDivRect[2] = MainCanvasWidth - graphicWidth - 12;
             ChatRoomDivRect[3] = 998;
         }
         if (isInChatRoom() && typeof ChatRoomResize === "function") {
@@ -207,9 +207,7 @@ function setDividerHidden(): void {
  * Updates the physical DOM position of the draggable divider bar.
  */
 function chatColumnVisible(chat: HTMLElement | null): boolean {
-    if (!chat || chat.hidden) return false;
-    if (typeof chat.checkVisibility === "function") return chat.checkVisibility();
-    return chat.offsetParent !== null || getComputedStyle(chat).position === "fixed";
+    return !!chat && !chat.hidden && ElementCheckVisibility(chat);
 }
 
 export function updateDividerPosition(): void {
@@ -239,7 +237,7 @@ export function updateDividerPosition(): void {
 
     const rect = canvas.getBoundingClientRect();
     const graphicWidth = getGraphicWidth();
-    const scaleX = rect.width / CANVAS_WIDTH;
+    const scaleX = rect.width / MainCanvasWidth;
     const dividerX = rect.left + graphicWidth * scaleX;
 
     const left = `${dividerX - 5}px`;
@@ -317,8 +315,8 @@ function createDividerElement(): void {
         const canvas = typeof MainCanvas !== "undefined" ? MainCanvas.canvas : document.getElementById("MainCanvas");
         if (!canvas) return;
         const rect = canvas.getBoundingClientRect();
-        const canvasX = ((e.clientX - rect.left) / rect.width) * CANVAS_WIDTH;
-        setSplitPercent((canvasX / CANVAS_WIDTH) * 100, false);
+        const canvasX = ((e.clientX - rect.left) / rect.width) * MainCanvasWidth;
+        setSplitPercent((canvasX / MainCanvasWidth) * 100, false);
     });
 
     const endDrag = (e: PointerEvent) => {
@@ -418,7 +416,7 @@ export function initResizer(): void {
             } else if (typeof ChatRoomDivRect !== "undefined" && Array.isArray(ChatRoomDivRect)) {
                 ChatRoomDivRect[0] = w + 5;
                 ChatRoomDivRect[1] = 2;
-                ChatRoomDivRect[2] = CANVAS_WIDTH - w - 12;
+                ChatRoomDivRect[2] = MainCanvasWidth - w - 12;
                 ChatRoomDivRect[3] = 998;
             }
         }
@@ -453,7 +451,7 @@ export function initResizer(): void {
             }
 
             const graphicWidth = getGraphicWidth();
-            if (MouseIn(0, 0, graphicWidth, CANVAS_HEIGHT)) {
+            if (MouseIn(0, 0, graphicWidth, MainCanvasHeight)) {
                 if (typeof ChatRoomActiveView !== "undefined" && ChatRoomActiveView && ChatRoomActiveView.Click) {
                     return ChatRoomActiveView.Click(event);
                 }

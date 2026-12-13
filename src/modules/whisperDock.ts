@@ -58,10 +58,9 @@ function playerNumber(): number | null {
     return typeof Player !== "undefined" && typeof Player.MemberNumber === "number" ? Player.MemberNumber : null;
 }
 
+/** A member number from a message's data attribute, via the game's CommonParseInt */
 function parseMember(value: string | undefined): number | null {
-    if (value == null || value === "") return null;
-    const n = Number.parseInt(value, 10);
-    return Number.isFinite(n) ? n : null;
+    return value ? CommonParseInt(value) : null;
 }
 
 /** The other person in a whisper: the sender for incoming ones, the target for our own */
@@ -88,12 +87,8 @@ function displayName(member: number): string {
     return tabs.get(member)?.name ?? `#${member}`;
 }
 
-function isScrolledToEnd(el: HTMLElement): boolean {
-    return el.scrollHeight - el.scrollTop - el.clientHeight < 8;
-}
-
 function scrollToEnd(): void {
-    if (logEl) logEl.scrollTop = logEl.scrollHeight;
+    if (logEl) ElementScrollToEnd(logEl);
 }
 
 function mainInput(): HTMLTextAreaElement | null {
@@ -287,7 +282,7 @@ function updateVisibility(): void {
 
 export function applyDockHeight(): void {
     if (!dock) return;
-    const pct = Math.max(MIN_DOCK_PERCENT, Math.min(MAX_DOCK_PERCENT, settings.whispers.dockPercent));
+    const pct = CommonClamp(settings.whispers.dockPercent, MIN_DOCK_PERCENT, MAX_DOCK_PERCENT);
     dock.style.height = settings.whispers.collapsed ? "auto" : `${pct}%`;
 }
 
@@ -315,7 +310,7 @@ function prependMetadata(div: HTMLElement): void {
 function addToTab(tab: WhisperTab, div: HTMLElement, fromPlayer: boolean): void {
     buildDock();
     const visible = tab.member === activeMember && !settings.whispers.collapsed && !!dock && !dock.hidden;
-    const atEnd = !logEl || isScrolledToEnd(logEl);
+    const atEnd = !logEl || ElementIsScrolledToEnd(logEl);
     div.removeAttribute("hidden");
     tab.log.appendChild(div);
     while (tab.log.childElementCount > MAX_MESSAGES_PER_TAB) tab.log.firstElementChild?.remove();
@@ -667,7 +662,7 @@ function attachGrip(grip: HTMLDivElement): void {
         const rect = dock.parentElement.getBoundingClientRect();
         if (rect.height <= 0) return;
         const pct = ((rect.bottom - e.clientY) / rect.height) * 100;
-        settings.whispers.dockPercent = Math.round(Math.max(MIN_DOCK_PERCENT, Math.min(MAX_DOCK_PERCENT, pct)));
+        settings.whispers.dockPercent = CommonClamp(Math.round(pct), MIN_DOCK_PERCENT, MAX_DOCK_PERCENT);
         applyDockHeight();
     });
     const end = (e: PointerEvent) => {

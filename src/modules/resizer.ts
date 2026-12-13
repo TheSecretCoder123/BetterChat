@@ -206,16 +206,26 @@ function setDividerHidden(): void {
 /**
  * Updates the physical DOM position of the draggable divider bar.
  */
+function chatColumnVisible(chat: HTMLElement | null): boolean {
+    if (!chat || chat.hidden) return false;
+    if (typeof chat.checkVisibility === "function") return chat.checkVisibility();
+    return chat.offsetParent !== null || getComputedStyle(chat).position === "fixed";
+}
+
 export function updateDividerPosition(): void {
     if (!dividerElement) return;
 
     const wrapper = document.getElementById("chat-room-wrapper");
+    const chat = document.getElementById("chat-room-div");
     if (
         !isCharacterViewActive() ||
         !resizerActive() ||
         !settings.resizer.showDivider ||
         (typeof CurrentCharacter !== "undefined" && CurrentCharacter !== null) ||
-        (wrapper !== null && wrapper.hidden)
+        (wrapper !== null && wrapper.hidden) ||
+        // The divider separates the characters from the chat, so it goes whenever the chat isn't on screen
+        // (character dialogs, profiles and anything else drawn over the chat column)
+        !chatColumnVisible(chat)
     ) {
         setDividerHidden();
         return;
@@ -582,6 +592,11 @@ export function initResizer(): void {
             document.body?.classList.remove(ACTIVE_CLASS);
         }
     }, 500);
+
+    // Dialogs over the chat room don't always go through ChatRoomRun, so check the divider on a timer as well
+    setInterval(() => {
+        if (dividerElement && dividerElement.style.display !== "none") updateDividerPosition();
+    }, 100);
 
     applyChatDimensions();
 }

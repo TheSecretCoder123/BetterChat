@@ -330,6 +330,11 @@ function addToTab(tab: WhisperTab, div: HTMLElement, fromPlayer: boolean): void 
     if (tab.member === activeMember && (fromPlayer || atEnd)) scrollToEnd();
 }
 
+/** A whisper message, and never a beep (in case another add-on styles beeps as whispers) */
+function isWhisper(div: HTMLElement): boolean {
+    return div.classList.contains("ChatMessageWhisper") && !div.classList.contains("ChatMessageBeep");
+}
+
 /** Moves a whisper out of the room chat into its tab. Returns false if it isn't one we can place. */
 function routeWhisper(div: HTMLElement): boolean {
     const member = partnerOf(div);
@@ -696,7 +701,7 @@ const logObserver = new MutationObserver((records) => {
         if (!whispersEnabled()) continue;
         for (const node of r.addedNodes) {
             // Whispers added some other way than ChatRoomAppendChat (for example by another mod)
-            if (node instanceof HTMLElement && node.classList.contains("ChatMessageWhisper") && node.parentElement === observedLog) {
+            if (node instanceof HTMLElement && isWhisper(node) && node.parentElement === observedLog) {
                 routeWhisper(node);
             }
         }
@@ -984,7 +989,7 @@ export function initWhisperDock(): void {
         const result = next(args);
         const div = args[0];
         if (whispersEnabled() && div instanceof HTMLElement) {
-            if (div.classList.contains("ChatMessageWhisper")) {
+            if (isWhisper(div)) {
                 routeWhisper(div);
             } else if (sendingFor != null && div.classList.contains("ChatMessageLocalMessage")) {
                 addToTab(ensureTab(sendingFor), div, true);
@@ -1055,6 +1060,9 @@ export function initWhisperDock(): void {
             if (!button) return;
             const message = button.parentElement;
             if (!message?.classList.contains("ChatMessage")) return;
+            // Beeps shown in the chat have the same reply arrow; that one must keep replying by beep
+            if (message.classList.contains("ChatMessageBeep")) return;
+            if (button.classList.contains("ReplyButton") && !message.classList.contains("ChatMessageWhisper")) return;
             if (!message.closest(`#TextAreaChatLog, #${LOG_ID}`)) return;
             const sender = parseMember(message.dataset.sender);
             const member = message.classList.contains("ChatMessageWhisper") ? partnerOf(message) : sender;

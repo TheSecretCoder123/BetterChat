@@ -359,7 +359,7 @@ function isEmoteLike(msg: string): boolean {
     return !!(Player?.ChatSettings?.MuStylePoses && msg.startsWith(":") && msg.length > 3);
 }
 
-/** In plain Bondage Club an emote typed while whispering goes to the whole room. Here it stays a whisper. */
+/** In the plain game an emote typed while whispering goes to the whole room. Here it stays a whisper. */
 function emoteAsWhisperText(msg: string): string {
     let text = msg.replace(/^\/(me|action)\s+/i, "*").replace(/^\/attempt\s+/i, "*");
     if (Player?.ChatSettings?.MuStylePoses) text = text.replace(/^(:+)/, (_m, c: string) => "*".repeat(c.length));

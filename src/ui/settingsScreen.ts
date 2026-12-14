@@ -136,6 +136,21 @@ function render(): void {
     w.append(wp);
     body.append(w);
 
+    // Room messages
+    const m = card("Room messages", "How the room chat shows people coming and going.");
+    m.append(
+        toggleRow(
+            "Show member numbers when people enter and leave",
+            'Adds the number to the "entered", "left" and "disconnected" lines, for example "(Helia #123456 entered.)", so alts and look-alike names are easy to tell apart.',
+            () => settings.roomMessages.memberNumbers,
+            (v) => {
+                settings.roomMessages.memberNumbers = v;
+                saveSettings();
+            },
+        ),
+    );
+    body.append(m);
+
     // Split
     const qoc = qocResizerInCharge();
     const s = card("Chat width", "Share the screen between the characters and the chat. Busy rooms are laid out in up to four rows so everyone stays as large as possible.");

@@ -255,7 +255,8 @@ One of mods you are using is using an old version of SDK. It will work for now b
     return {
       resizer: { enabled: true, splitPercent: DEFAULT_SPLIT_PERCENT, showDivider: true },
       fontSize: DEFAULT_CHAT_FONT_SIZE,
-      whispers: { enabled: true, dockPercent: DEFAULT_DOCK_PERCENT, collapsed: false }
+      whispers: { enabled: true, dockPercent: DEFAULT_DOCK_PERCENT, collapsed: false },
+      roomMessages: { memberNumbers: true }
     };
   }
   function savedNumber(n, min, max, fallback) {
@@ -274,6 +275,9 @@ One of mods you are using is using an old version of SDK. It will work for now b
         enabled: typeof raw?.whispers?.enabled === "boolean" ? raw.whispers.enabled : d.whispers.enabled,
         dockPercent: savedNumber(raw?.whispers?.dockPercent, MIN_DOCK_PERCENT, MAX_DOCK_PERCENT, d.whispers.dockPercent),
         collapsed: typeof raw?.whispers?.collapsed === "boolean" ? raw.whispers.collapsed : d.whispers.collapsed
+      },
+      roomMessages: {
+        memberNumbers: typeof raw?.roomMessages?.memberNumbers === "boolean" ? raw.roomMessages.memberNumbers : d.roomMessages.memberNumbers
       }
     };
   }
@@ -1667,6 +1671,23 @@ One of mods you are using is using an old version of SDK. It will work for now b
     mount();
   }
 
+  // src/modules/memberNumbers.ts
+  var ENTER_LEAVE = ["ServerEnter", "ServerLeave", "ServerDisconnect"];
+  function initMemberNumbers() {
+    hook("ChatRoomGetSourceCharacterSubstitutions", HookPriority.ADD_BEHAVIOR, (args, next) => {
+      const substitutions = next(args);
+      const [data, character] = args;
+      if (!settings.roomMessages.memberNumbers) return substitutions;
+      if (!data || !ENTER_LEAVE.includes(data.Content)) return substitutions;
+      const number = character?.MemberNumber;
+      if (typeof number !== "number") return substitutions;
+      const tag = `#${number}`;
+      return substitutions.map(
+        (s) => s[0] === "SourceCharacter" && !s[1].includes(tag) ? [s[0], `${s[1]} ${tag}`, ...s.slice(2)] : s
+      );
+    });
+  }
+
   // src/ui/settingsScreen.ts
   var ROOT_ID = "bcc-settings";
   var CSS2 = `
@@ -1788,6 +1809,19 @@ One of mods you are using is using an old version of SDK. It will work for now b
     const wp = el("p", void 0, "You can also drag the top edge of the panel. Emotes typed in the panel (*, /me) are whispered rather than shown to the whole room.");
     w.append(wp);
     body.append(w);
+    const m = card("Room messages", "How the room chat shows people coming and going.");
+    m.append(
+      toggleRow(
+        "Show member numbers when people enter and leave",
+        'Adds the number to the "entered", "left" and "disconnected" lines, for example "(Helia #123456 entered.)", so alts and look-alike names are easy to tell apart.',
+        () => settings.roomMessages.memberNumbers,
+        (v) => {
+          settings.roomMessages.memberNumbers = v;
+          saveSettings();
+        }
+      )
+    );
+    body.append(m);
     const qoc = qocResizerInCharge();
     const s = card("Chat width", "Share the screen between the characters and the chat. Busy rooms are laid out in up to four rows so everyone stays as large as possible.");
     if (qoc) {
@@ -1894,6 +1928,7 @@ One of mods you are using is using an old version of SDK. It will work for now b
       loadSettings();
       initResizer();
       initWhisperDock();
+      initMemberNumbers();
       registerSettingsScreen();
       if (typeof CurrentScreen !== "undefined" && CurrentScreen === "ChatRoom") applyChatDimensions();
       log(`v${VERSION} loaded`);

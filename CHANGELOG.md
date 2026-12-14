@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 (December 2026)
+
+### Added
+
+- **Member numbers on entry and exit:** the room's "entered", "left" and "disconnected" lines now include the member number, for example "(Helia #123456 entered.)". On by default; switch it off under Room messages in the settings.
+
 ## 1.0.3 (December 2026)
 
 ### Changed

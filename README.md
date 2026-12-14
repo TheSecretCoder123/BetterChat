@@ -5,6 +5,7 @@ An add-on for the BC browser game that makes the chat easier to live with:
 - **Whisper panel.** Whispers leave the room chat and go into a panel underneath it, with a tab for each person, an unread count on each tab and a typing box of its own. The room chat's typing box is then always public, so a whisper can't slip out to the whole room.
 - **Resizable chat.** Drag the bar between the characters and the chat to share the screen the way you like. Busy rooms are laid out in up to four rows so everyone stays as large as possible.
 - **Chat text size.** Five sizes from Very Small to Very Large, for the room chat and the whisper panel alike. Large is the game's own size.
+- **Member numbers on entry and exit.** "Entered", "left" and "disconnected" lines show the person's member number, for example "(Helia #123456 entered.)", so alts and look-alike names are easy to tell apart. It can be switched off in the settings.
 
 ## Installing
 

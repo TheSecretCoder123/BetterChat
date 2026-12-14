@@ -39,6 +39,10 @@ export interface BetterChatSettings {
         dockPercent: number;
         collapsed: boolean;
     };
+    roomMessages: {
+        /** Add the member number to "entered", "left" and "disconnected" lines */
+        memberNumbers: boolean;
+    };
 }
 
 const STORAGE_KEY = "BetterChat.Settings";
@@ -49,6 +53,7 @@ function defaults(): BetterChatSettings {
         resizer: { enabled: true, splitPercent: DEFAULT_SPLIT_PERCENT, showDivider: true },
         fontSize: DEFAULT_CHAT_FONT_SIZE,
         whispers: { enabled: true, dockPercent: DEFAULT_DOCK_PERCENT, collapsed: false },
+        roomMessages: { memberNumbers: true },
     };
 }
 
@@ -70,6 +75,9 @@ function sanitise(raw: any): BetterChatSettings {
             enabled: typeof raw?.whispers?.enabled === "boolean" ? raw.whispers.enabled : d.whispers.enabled,
             dockPercent: savedNumber(raw?.whispers?.dockPercent, MIN_DOCK_PERCENT, MAX_DOCK_PERCENT, d.whispers.dockPercent),
             collapsed: typeof raw?.whispers?.collapsed === "boolean" ? raw.whispers.collapsed : d.whispers.collapsed,
+        },
+        roomMessages: {
+            memberNumbers: typeof raw?.roomMessages?.memberNumbers === "boolean" ? raw.roomMessages.memberNumbers : d.roomMessages.memberNumbers,
         },
     };
 }

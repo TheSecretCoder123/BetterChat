@@ -57,6 +57,9 @@ setTimeout(function () {
 }, 1000);
 `;
 fs.writeFileSync("./dist/BetterChat.user.js", userScript, "utf-8");
+
+// Icon for add-on managers such as FUSAM.
+fs.copyFileSync("./icon.png", "./dist/icon.png");
 fs.writeFileSync("./betterchat.user.js", userScript, "utf-8");
 
 const bookmarklet = `javascript:(function(){const n=document.createElement("script");n.setAttribute("language","JavaScript");n.setAttribute("crossorigin","anonymous");n.setAttribute("src","${BUNDLE_URL}?v="+Date.now());n.onload=()=>n.remove();document.head.appendChild(n);})();`;

@@ -1,4 +1,4 @@
-import bcModSdk from "bondage-club-mod-sdk";
+import type { ModSDKGlobalAPI, ModSDKModAPI } from "bondage-club-mod-sdk";
 
 declare const BETTER_CHAT_VERSION: string;
 
@@ -7,11 +7,18 @@ export const MOD_NAME = "BetterChat";
 export const MOD_FULL_NAME = "Better Chat";
 export const REPOSITORY = "https://github.com/TheSecretCoder123/BetterChat";
 
-let modApi: ReturnType<typeof bcModSdk.registerMod> | null = null;
+let modApi: ModSDKModAPI | null = null;
+
+/** The mod SDK the game itself loads (Scripts/lib/bcmodsdk.min.js), shared by every mod. */
+function sdk(): ModSDKGlobalAPI {
+    const global = (globalThis as { bcModSdk?: ModSDKGlobalAPI }).bcModSdk;
+    if (!global) throw new Error(`[${MOD_FULL_NAME}] the game's mod SDK (bcModSdk) isn't loaded`);
+    return global;
+}
 
 /** Registers with the mod SDK on first use, so a second copy of the bundle never registers at all */
-function api(): ReturnType<typeof bcModSdk.registerMod> {
-    modApi ??= bcModSdk.registerMod({
+function api(): ModSDKModAPI {
+    modApi ??= sdk().registerMod({
         name: MOD_NAME,
         fullName: MOD_FULL_NAME,
         version: VERSION,
@@ -45,7 +52,7 @@ export function hook(name: string, priority: number, fn: AnyHook): void {
 /** True when another mod with this SDK name is loaded (e.g. "QoC") */
 export function isModLoaded(name: string): boolean {
     try {
-        return bcModSdk.getModsInfo().some((m) => m.name === name);
+        return sdk().getModsInfo().some((m) => m.name === name);
     } catch {
         return false;
     }

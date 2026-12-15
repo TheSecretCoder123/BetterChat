@@ -928,6 +928,8 @@ const OWN_STYLES = `
 }
 #${LOG_ID} .bcc-tab-log[hidden] { display: none; }
 #${LOG_ID} .bcc-notice { font-style: italic; opacity: 0.85; }
+/* The game greys and italicises whispers to set them apart from room chat. Everything here is a whisper, so use the room chat's own text style. */
+#${LOG_ID} .ChatMessageWhisper { font-style: normal; color: inherit; }
 #${DOCK_ID} .bcc-reply {
     color: #eee;
     display: flex;

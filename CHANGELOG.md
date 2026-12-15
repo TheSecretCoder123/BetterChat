@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 (December 2026)
+
+### Changed
+
+- **Easier-to-read whispers:** the game shows whispers in grey italics to set them apart from room chat. Everything in the whisper panel is a whisper, so it now uses the room chat's normal text style instead.
+
 ## 1.1.0 (December 2026)
 
 ### Added

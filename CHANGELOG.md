@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2 (December 2026)
+
+### Fixed
+
+- **Themes from other add-ons now reach the whisper panel.** The panel copies the room chat's styles, but add-ons such as Themed link their stylesheets from their own sites, and the browser wouldn't let Better Chat read those. It now fetches a readable copy of each one, so the panel's messages, typing box and borders follow your theme. Switch a theme off and the panel follows that too.
+- The panel's tabs, person picker and reply bar use Themed's colours when it's running, and the usual colours when it isn't.
+
 ## 1.1.1 (December 2026)
 
 ### Changed

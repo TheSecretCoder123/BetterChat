@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.3 (December 2026)
+
+### Changed
+
+- Uses the mod SDK the game now loads itself (`bcModSdk`) instead of carrying its own copy, so the download is about 12 KB smaller. Nothing else changes.
+
 ## 1.1.2 (December 2026)
 
 ### Fixed

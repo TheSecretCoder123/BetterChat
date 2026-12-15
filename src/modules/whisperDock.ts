@@ -769,28 +769,30 @@ const ID_MAP: [RegExp, string][] = [
     [/#chat-room-send(?![\w-])/g, `#${SEND_ID}`],
 ];
 const ID_TEST = /#(TextAreaChatLog|InputChat|chat-room-bot|chat-room-send)(?![\w-])/;
-const copiedRules = new WeakSet<CSSRule>();
 let copySheet: CSSStyleSheet | null = null;
 let copyStyleEl: HTMLStyleElement | null = null;
 
-function copyRules(rules: CSSRuleList): void {
+function copyRules(rules: CSSRuleList, seen: Set<string>): void {
     for (const rule of Array.from(rules)) {
-        if (copiedRules.has(rule)) continue;
-        copiedRules.add(rule);
         if (rule instanceof CSSImportRule) {
             try {
-                if (rule.styleSheet) copyRules(rule.styleSheet.cssRules);
+                if (rule.styleSheet) copyRules(rule.styleSheet.cssRules, seen);
             } catch {}
             continue;
         }
-        const text = rule.cssText;
-        if (!ID_TEST.test(text)) continue;
-        let copy = text;
-        for (const [re, id] of ID_MAP) copy = copy.replace(re, id);
-        try {
-            copySheet!.insertRule(copy, copySheet!.cssRules.length);
-        } catch {}
+        copyRuleText(rule.cssText, seen);
     }
+}
+
+function copyRuleText(text: string, seen: Set<string>): void {
+    if (!ID_TEST.test(text)) return;
+    let copy = text;
+    for (const [re, id] of ID_MAP) copy = copy.replace(re, id);
+    if (seen.has(copy)) return;
+    seen.add(copy);
+    try {
+        copySheet!.insertRule(copy, copySheet!.cssRules.length);
+    } catch {}
 }
 
 function copyChatStyles(): void {
@@ -801,14 +803,65 @@ function copyChatStyles(): void {
         copySheet = copyStyleEl.sheet;
     }
     if (!copySheet) return;
+    // Rebuilt from scratch each time, so a stylesheet another mod removes (a theme switched off) stops applying here too.
+    while (copySheet.cssRules.length) copySheet.deleteRule(copySheet.cssRules.length - 1);
+    const seen = new Set<string>();
     const own = new Set(Array.from(document.querySelectorAll<HTMLStyleElement>('style[id^="bcc-"]')).map((s) => s.sheet));
+    const read = new Set<CSSStyleSheet>();
     for (const sheet of Array.from(document.styleSheets)) {
         if (own.has(sheet)) continue;
         try {
-            copyRules(sheet.cssRules);
+            copyRules(sheet.cssRules, seen);
+            read.add(sheet);
         } catch {
-            // Stylesheets from other sites can't be read
+            // A stylesheet linked from another site can't be read through the page: see below
         }
+    }
+    // Mods such as Themed link their stylesheets from their own sites, and the browser won't let us read those rules.
+    // Fetching the same file ourselves (GitHub and GitLab Pages allow it) gets a copy we can read.
+    for (const link of Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel~="stylesheet"][href]'))) {
+        if (link.sheet && read.has(link.sheet)) continue;
+        for (const text of remoteRules(link.href) ?? []) copyRuleText(text, seen);
+    }
+}
+
+const remoteSheets = new Map<string, string[] | null | "loading">();
+
+/** A readable copy of another site's stylesheet: null until it has loaded, or for good if it can't be fetched. */
+function remoteRules(href: string): string[] | null {
+    const known = remoteSheets.get(href);
+    if (known !== undefined) return known === "loading" ? null : known;
+    remoteSheets.set(href, "loading");
+    fetch(href, { mode: "cors", credentials: "omit" })
+        .then((response) => (response.ok ? response.text() : Promise.reject(new Error(String(response.status)))))
+        .then((text) => {
+            remoteSheets.set(href, parseSheet(text));
+            scheduleCopyStyles();
+        })
+        .catch(() => remoteSheets.set(href, null));
+    return null;
+}
+
+/** The rules in a stylesheet's text, each as its own text. */
+function parseSheet(text: string): string[] | null {
+    const texts = (rules: CSSRuleList) => Array.from(rules, (rule) => rule.cssText);
+    try {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(text);
+        return texts(sheet.cssRules);
+    } catch {}
+    // Browsers without constructable stylesheets: parse it in a style element that never applies
+    const style = document.createElement("style");
+    style.id = "bcc-parse";
+    style.media = "not all";
+    style.textContent = text;
+    try {
+        document.head.appendChild(style);
+        return style.sheet ? texts(style.sheet.cssRules) : null;
+    } catch {
+        return null;
+    } finally {
+        style.remove();
     }
 }
 
@@ -830,7 +883,7 @@ const OWN_STYLES = `
     min-height: 0;
     box-sizing: border-box;
     position: relative;
-    border-top: 1px solid rgba(128, 128, 128, 0.45);
+    border-top: 1px solid var(--tmd-accent, rgba(128, 128, 128, 0.45));
 }
 #${DOCK_ID}[hidden] { display: none; }
 #${DOCK_ID} .bcc-grip {
@@ -846,7 +899,7 @@ const OWN_STYLES = `
 }
 #${DOCK_ID}.bcc-collapsed .bcc-grip { cursor: default; background: none; }
 #${DOCK_ID} .bcc-tabbar {
-    color: #eee;
+    color: var(--tmd-text, #eee);
     display: flex;
     align-items: flex-start;
     gap: 4px;
@@ -868,16 +921,19 @@ const OWN_STYLES = `
     gap: 0.4em;
     padding: 0.15em 0.5em;
     border-radius: 4px;
-    border: 1px solid rgba(128, 128, 128, 0.5);
-    background: rgba(128, 128, 128, 0.18);
+    border: 1px solid var(--tmd-accent, rgba(128, 128, 128, 0.5));
+    background: var(--tmd-element, rgba(128, 128, 128, 0.18));
     color: inherit;
     font: inherit;
     cursor: pointer;
     white-space: nowrap;
     flex: 0 0 auto;
 }
-#${DOCK_ID} .bcc-tab:hover, #${DOCK_ID} .bcc-add:hover, #${DOCK_ID} .bcc-collapse:hover { background: rgba(128, 128, 128, 0.32); }
-#${DOCK_ID} .bcc-tab-active { background: rgba(100, 160, 255, 0.35); border-color: rgba(100, 160, 255, 0.9); }
+#${DOCK_ID} .bcc-tab:hover, #${DOCK_ID} .bcc-add:hover, #${DOCK_ID} .bcc-collapse:hover { background: var(--tmd-element-hover, rgba(128, 128, 128, 0.32)); }
+#${DOCK_ID} .bcc-tab-active {
+    background: color-mix(in srgb, var(--tmd-accent, rgb(100, 160, 255)) 35%, transparent);
+    border-color: var(--tmd-accent-hover, rgba(100, 160, 255, 0.9));
+}
 #${DOCK_ID} .bcc-tab-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
 #${DOCK_ID} .bcc-tab-absent .bcc-tab-name { opacity: 0.55; text-decoration: line-through; }
 #${DOCK_ID} .bcc-tab-unread {
@@ -900,9 +956,9 @@ const OWN_STYLES = `
     max-height: 18em;
     overflow-y: auto;
     min-width: 12em;
-    background: #222831;
-    color: #eee;
-    border: 1px solid rgba(128, 128, 128, 0.7);
+    background: var(--tmd-element, #222831);
+    color: var(--tmd-text, #eee);
+    border: 1px solid var(--tmd-accent, rgba(128, 128, 128, 0.7));
     border-radius: 4px;
     padding: 3px;
 }
@@ -917,7 +973,7 @@ const OWN_STYLES = `
     cursor: pointer;
     border-radius: 3px;
 }
-#${DOCK_ID} .bcc-picker-item:hover { background: rgba(100, 160, 255, 0.35); }
+#${DOCK_ID} .bcc-picker-item:hover { background: color-mix(in srgb, var(--tmd-accent, rgb(100, 160, 255)) 35%, transparent); }
 #${DOCK_ID} .bcc-picker-empty { padding: 0.35em 0.6em; opacity: 0.7; }
 #${DOCK_ID} #${LOG_ID} {
     flex: 1 1 0;
@@ -931,7 +987,7 @@ const OWN_STYLES = `
 /* The game greys and italicises whispers to set them apart from room chat. Everything here is a whisper, so use the room chat's own text style. */
 #${LOG_ID} .ChatMessageWhisper { font-style: normal; color: inherit; }
 #${DOCK_ID} .bcc-reply {
-    color: #eee;
+    color: var(--tmd-text, #eee);
     display: flex;
     align-items: center;
     justify-content: space-between;

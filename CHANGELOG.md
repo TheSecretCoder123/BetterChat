@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.4 (December 2026)
+
+### Fixed
+
+- **Ready for R135.** R135 changes how the game draws people in the room. With the chat resizer on, Better Chat now draws them the way the running version does, so on R135 arousal meters still show and the room's "hide names and icons" setting is honoured. R134 is unchanged.
+
 ## 1.1.3 (December 2026)
 
 ### Changed

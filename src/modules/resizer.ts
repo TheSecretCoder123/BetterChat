@@ -19,6 +19,41 @@ export function qocResizerInCharge(): boolean {
     return isModLoaded("QoC") && !!document.getElementById("qoc-resizer-styles") && qocResizerEnabled();
 }
 
+/**
+ * R135 changed how the room view draws a character. DrawCharacter now takes an options object and draws the
+ * status bubble, arousal meter and game overlay itself, following the room's "hide names and icons" setting.
+ * R134 and older take a boolean in that place and need DrawStatus called separately.
+ */
+let drawOptionsSupported: boolean | null = null;
+function usesDrawOptions(): boolean {
+    if (drawOptionsSupported === null) {
+        const m = /^R(\d+)/.exec(typeof GameVersion === "string" ? GameVersion : "");
+        drawOptionsSupported = m ? Number(m[1]) >= 135 : false;
+    }
+    return drawOptionsSupported;
+}
+
+/** Draws one character in the room view the same way the running version of BC does */
+function drawRoomCharacter(C: Character, x: number, y: number, zoom: number): void {
+    if (usesDrawOptions()) {
+        // Mirrors R135's ChatRoomCharacterViewDraw
+        const hide = typeof ChatRoomHideIconState === "number" ? ChatRoomHideIconState : 0;
+        const showIcons = hide <= 1;  // ChatRoomHideIconStateType.NO_ICONS
+        (DrawCharacter as (...args: unknown[]) => void)(C, x, y, zoom, {
+            drawName: hide <= 2,  // ChatRoomHideIconStateType.NO_AROUSAL_BAR
+            drawStatusBubble: true,
+            drawArousalMeter: showIcons,
+            drawOverlay: showIcons,
+        });
+    } else {
+        DrawCharacter(C, x, y, zoom);
+        DrawStatus(C, x, y, zoom);
+    }
+    if (C.MemberNumber != null) {
+        ChatRoomCharacterViewDrawOverlay(C as OnlineCharacter, x, y, zoom);
+    }
+}
+
 /** Whether Better Chat's resizer is the one in charge */
 export function resizerActive(): boolean {
     return settings.resizer.enabled && !qocResizerInCharge();
@@ -550,11 +585,7 @@ export function initResizer(): void {
             }
 
             if (ChatRoomCharacterDrawlist && ChatRoomCharacterDrawlist[charIdx]) {
-                DrawCharacter(ChatRoomCharacterDrawlist[charIdx], charX, charY, roomZoom);
-                DrawStatus(ChatRoomCharacterDrawlist[charIdx], charX, charY, roomZoom);
-                if (ChatRoomCharacterDrawlist[charIdx].MemberNumber != null) {
-                    ChatRoomCharacterViewDrawOverlay(ChatRoomCharacterDrawlist[charIdx] as OnlineCharacter, charX, charY, roomZoom);
-                }
+                drawRoomCharacter(ChatRoomCharacterDrawlist[charIdx], charX, charY, roomZoom);
             }
         });
     });

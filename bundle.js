@@ -145,6 +145,33 @@
   function qocResizerInCharge() {
     return isModLoaded("QoC") && !!document.getElementById("qoc-resizer-styles") && qocResizerEnabled();
   }
+  var drawOptionsSupported = null;
+  function usesDrawOptions() {
+    if (drawOptionsSupported === null) {
+      const m = /^R(\d+)/.exec(typeof GameVersion === "string" ? GameVersion : "");
+      drawOptionsSupported = m ? Number(m[1]) >= 135 : false;
+    }
+    return drawOptionsSupported;
+  }
+  function drawRoomCharacter(C, x, y, zoom) {
+    if (usesDrawOptions()) {
+      const hide = typeof ChatRoomHideIconState === "number" ? ChatRoomHideIconState : 0;
+      const showIcons = hide <= 1;
+      DrawCharacter(C, x, y, zoom, {
+        drawName: hide <= 2,
+        // ChatRoomHideIconStateType.NO_AROUSAL_BAR
+        drawStatusBubble: true,
+        drawArousalMeter: showIcons,
+        drawOverlay: showIcons
+      });
+    } else {
+      DrawCharacter(C, x, y, zoom);
+      DrawStatus(C, x, y, zoom);
+    }
+    if (C.MemberNumber != null) {
+      ChatRoomCharacterViewDrawOverlay(C, x, y, zoom);
+    }
+  }
   function resizerActive() {
     return settings.resizer.enabled && !qocResizerInCharge();
   }
@@ -524,11 +551,7 @@
           DrawRoomBackground(backgroundURL, bgRect, opts);
         }
         if (ChatRoomCharacterDrawlist && ChatRoomCharacterDrawlist[charIdx]) {
-          DrawCharacter(ChatRoomCharacterDrawlist[charIdx], charX, charY, roomZoom);
-          DrawStatus(ChatRoomCharacterDrawlist[charIdx], charX, charY, roomZoom);
-          if (ChatRoomCharacterDrawlist[charIdx].MemberNumber != null) {
-            ChatRoomCharacterViewDrawOverlay(ChatRoomCharacterDrawlist[charIdx], charX, charY, roomZoom);
-          }
+          drawRoomCharacter(ChatRoomCharacterDrawlist[charIdx], charX, charY, roomZoom);
         }
       });
     });

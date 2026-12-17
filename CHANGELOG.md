@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.5 (December 2026)
+
+### Fixed
+
+- **Arousal haze and vibrator effect cover the whole row.** The game sizes these screen effects from a fixed table that matches its own room layout (with five people, only the middle half of the view). With the chat resizer on, people are drawn larger, so the pink haze only covered their middle. Better Chat now moves both effects to cover the rows it actually draws. Works on R134 and R135.
+
 ## 1.1.4 (December 2026)
 
 ### Fixed

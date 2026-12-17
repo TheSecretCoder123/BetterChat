@@ -54,6 +54,24 @@ function drawRoomCharacter(C: Character, x: number, y: number, zoom: number): vo
     }
 }
 
+/** The (top, height) bands BC picks for its screen filters by character count: 0-2, 3, 4 and 5 people */
+const BC_SCREEN_FILTER_BANDS: ReadonlyArray<readonly [number, number]> = [[0, 1000], [50, 900], [150, 700], [250, 500]];
+
+/**
+ * Where BC's arousal and vibrator screen filters should go while the resizer lays the room out:
+ * from the top of the first row to the bottom of the last, as drawn this frame. Returns null (leave
+ * BC's band alone) outside the character view, before a layout exists, or for a band BC's table didn't
+ * produce (another mod calling the filter for its own purposes).
+ */
+function screenFilterBand(y1: unknown, h: unknown): [number, number] | null {
+    if (!resizerActive() || !lastLayout) return null;
+    if (typeof ChatRoomMapViewIsActive === "function" && ChatRoomMapViewIsActive()) return null;
+    if (!BC_SCREEN_FILTER_BANDS.some(([top, height]) => top === y1 && height === h)) return null;
+    const top = Math.max(0, Math.floor(lastLayout.top));
+    const bottom = Math.min(1000, Math.ceil(lastLayout.top + lastLayout.rows * lastLayout.rowHeight));
+    return bottom > top ? [top, bottom - top] : null;
+}
+
 /** Whether Better Chat's resizer is the one in charge */
 export function resizerActive(): boolean {
     return settings.resizer.enabled && !qocResizerInCharge();
@@ -589,6 +607,23 @@ export function initResizer(): void {
             }
         });
     });
+
+    /**
+     * AROUSAL AND VIBRATOR SCREEN FILTERS:
+     * BC sizes its arousal haze and vibrator effect from a fixed table of character counts that matches
+     * its own layout (with 5 people, only the middle half of the view). The resizer draws people larger,
+     * so the filters are moved to cover the rows that are actually drawn.
+     */
+    for (const filter of ["ChatRoomDrawArousalScreenFilter", "ChatRoomVibrationScreenFilter"]) {
+        hook(filter, HookPriority.ADD_BEHAVIOR, (args, next) => {
+            const band = screenFilterBand(args[0], args[1]);
+            if (!band) return next(args);
+            const moved = [...args];
+            moved[0] = band[0];
+            moved[1] = band[1];
+            return next(moved);
+        });
+    }
 
     // ChatRoomLoad is async in R134: apply once the room's elements exist
     hook("ChatRoomLoad", HookPriority.ADD_BEHAVIOR, (args, next) => {

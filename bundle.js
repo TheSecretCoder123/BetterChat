@@ -172,6 +172,15 @@
       ChatRoomCharacterViewDrawOverlay(C, x, y, zoom);
     }
   }
+  var BC_SCREEN_FILTER_BANDS = [[0, 1e3], [50, 900], [150, 700], [250, 500]];
+  function screenFilterBand(y1, h) {
+    if (!resizerActive() || !lastLayout) return null;
+    if (typeof ChatRoomMapViewIsActive === "function" && ChatRoomMapViewIsActive()) return null;
+    if (!BC_SCREEN_FILTER_BANDS.some(([top2, height]) => top2 === y1 && height === h)) return null;
+    const top = Math.max(0, Math.floor(lastLayout.top));
+    const bottom = Math.min(1e3, Math.ceil(lastLayout.top + lastLayout.rows * lastLayout.rowHeight));
+    return bottom > top ? [top, bottom - top] : null;
+  }
   function resizerActive() {
     return settings.resizer.enabled && !qocResizerInCharge();
   }
@@ -555,6 +564,16 @@
         }
       });
     });
+    for (const filter of ["ChatRoomDrawArousalScreenFilter", "ChatRoomVibrationScreenFilter"]) {
+      hook(filter, HookPriority.ADD_BEHAVIOR, (args, next) => {
+        const band = screenFilterBand(args[0], args[1]);
+        if (!band) return next(args);
+        const moved = [...args];
+        moved[0] = band[0];
+        moved[1] = band[1];
+        return next(moved);
+      });
+    }
     hook("ChatRoomLoad", HookPriority.ADD_BEHAVIOR, (args, next) => {
       const result = next(args);
       if (result && typeof result.then === "function") {

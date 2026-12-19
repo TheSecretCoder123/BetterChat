@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1 (December 2026)
+
+### Changed
+
+- **Bigger character names:** Large, Very Large and Huge are now 1.5, 2 and 3 times the game's size (they were 1.25, 1.5 and 2).
+- Long names now grow to fill the space each person really has, so a wider view lets them get bigger. In quiet rooms, where people are drawn full size, names stop at a sensible size.
+
 ## 1.2.0 (December 2026)
 
 ### Added

@@ -1600,7 +1600,10 @@
 
   // src/modules/characterNames.ts
   var NAME_FONT_PX = 30;
-  var MAX_NAME_WIDTH = 390;
+  var MAX_FONT_PX = 60;
+  var NARROWEST_SLOT = 400;
+  var NAME_GAP = 10;
+  var slotWidth = null;
   function nameSizeSupported() {
     return typeof globalThis.DrawCharacterName === "function";
   }
@@ -1669,6 +1672,17 @@
   }
   function initCharacterNames() {
     if (!nameSizeSupported()) return;
+    hook("ChatRoomCharacterViewLoopCharacters", HookPriority.OVERRIDE_BEHAVIOR + 10, (args, next) => {
+      const [callback, ...rest] = args;
+      try {
+        return next([(index, x, y, space, zoom) => {
+          slotWidth = space;
+          return callback(index, x, y, space, zoom);
+        }, ...rest]);
+      } finally {
+        slotWidth = null;
+      }
+    });
     hook("DrawCharacterName", HookPriority.OBSERVE, (args, next) => {
       if (!settings.nameReadable || CurrentScreen !== "ChatRoom") return next(args);
       outlining = true;
@@ -1698,8 +1712,11 @@
       if (scale === 1 || !inCharacterView()) return next(args);
       const [C, X, Y, zoom, options] = args;
       if (scale > 1) {
+        const normal = NAME_FONT_PX * zoom;
         const perPixel = widthPerPixel(CharacterNickname(C), options?.canvas ?? MainCanvas);
-        if (perPixel > 0) scale = Math.max(1, Math.min(scale, MAX_NAME_WIDTH / (NAME_FONT_PX * perPixel)));
+        const room = (slotWidth ?? NARROWEST_SLOT * zoom) - NAME_GAP;
+        const fits = perPixel > 0 ? room / (normal * perPixel) : scale;
+        scale = Math.max(1, Math.min(scale, fits, MAX_FONT_PX / normal));
       }
       const raise = scale > 1 ? (scale - 1) * NAME_FONT_PX * zoom / 2 : 0;
       return next([C, X, Y - raise, zoom, { ...options, fontSizeZoom: (options?.fontSizeZoom ?? zoom) * scale }]);

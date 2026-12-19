@@ -1599,6 +1599,8 @@
   }
 
   // src/modules/characterNames.ts
+  var NAME_FONT_PX = 30;
+  var MAX_NAME_WIDTH = 390;
   function nameSizeSupported() {
     return typeof globalThis.DrawCharacterName === "function";
   }
@@ -1610,9 +1612,98 @@
     settings.nameSize = CommonClamp(Math.round(index), 0, NAME_SIZES.length - 1);
     if (persist) saveSettings();
   }
+  var widths = /* @__PURE__ */ new Map();
+  function widthPerPixel(name, canvas) {
+    const font = CommonGetFont(100);
+    const key = `${font}|${name}`;
+    let width = widths.get(key);
+    if (width === void 0) {
+      const before = canvas.font;
+      canvas.font = font;
+      width = canvas.measureText(name).width / 100;
+      canvas.font = before;
+      if (widths.size > 500) widths.clear();
+      widths.set(key, width);
+    }
+    return width;
+  }
+  var MIN_CONTRAST = 7;
+  function luminance(rgb) {
+    const [r, g, b] = rgb.map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  var readable = /* @__PURE__ */ new Map();
+  function readableColor(color) {
+    const known = readable.get(color);
+    if (known !== void 0) return known;
+    let result = color;
+    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color)?.[1];
+    if (hex) {
+      const full = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
+      const rgb = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255);
+      const enough = (c) => (luminance(c) + 0.05) / 0.05 >= MIN_CONTRAST;
+      if (!enough(rgb)) {
+        const max = Math.max(...rgb), min = Math.min(...rgb), d = max - min;
+        const l = (max + min) / 2;
+        const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+        const at = (light2) => {
+          const chroma = s * (1 - Math.abs(2 * light2 - 1));
+          return rgb.map((v) => light2 + (d === 0 ? 0 : ((v - min) / d - 0.5) * chroma));
+        };
+        let light = l;
+        while (light < 1 && !enough(at(light))) light += 0.01;
+        result = "#" + at(Math.min(light, 1)).map((v) => Math.round(CommonClamp(v, 0, 1) * 255).toString(16).padStart(2, "0")).join("");
+      }
+    }
+    if (readable.size > 500) readable.clear();
+    readable.set(color, result);
+    return result;
+  }
   function setNameReadable(on) {
     settings.nameReadable = on;
     saveSettings();
+  }
+  var outlining = false;
+  function inCharacterView() {
+    return CurrentScreen === "ChatRoom" && !CurrentCharacter && !(typeof ChatRoomMapViewIsActive === "function" && ChatRoomMapViewIsActive());
+  }
+  function initCharacterNames() {
+    if (!nameSizeSupported()) return;
+    hook("DrawCharacterName", HookPriority.OBSERVE, (args, next) => {
+      if (!settings.nameReadable || CurrentScreen !== "ChatRoom") return next(args);
+      outlining = true;
+      try {
+        return next(args);
+      } finally {
+        outlining = false;
+      }
+    });
+    hook("DrawText", HookPriority.MODIFY_BEHAVIOR, (args, next) => {
+      if (!outlining) return next(args);
+      const [text, x, y, color, backColor, canvas = MainCanvas] = args;
+      if (!text) return next(args);
+      const px = parseFloat(/([\d.]+)px/.exec(canvas.font)?.[1] ?? "") || NAME_FONT_PX;
+      const { lineWidth, lineJoin, strokeStyle } = canvas;
+      canvas.lineWidth = Math.max(3, px * 0.22);
+      canvas.lineJoin = "round";
+      canvas.strokeStyle = "rgba(0, 0, 0, 0.85)";
+      canvas.strokeText(text, x, y);
+      canvas.lineWidth = lineWidth;
+      canvas.lineJoin = lineJoin;
+      canvas.strokeStyle = strokeStyle;
+      return next([text, x, y, readableColor(color), backColor, canvas]);
+    });
+    hook("DrawCharacterName", HookPriority.MODIFY_BEHAVIOR, (args, next) => {
+      let scale = NAME_SIZES[getNameSize()].scale;
+      if (scale === 1 || !inCharacterView()) return next(args);
+      const [C, X, Y, zoom, options] = args;
+      if (scale > 1) {
+        const perPixel = widthPerPixel(CharacterNickname(C), options?.canvas ?? MainCanvas);
+        if (perPixel > 0) scale = Math.max(1, Math.min(scale, MAX_NAME_WIDTH / (NAME_FONT_PX * perPixel)));
+      }
+      const raise = scale > 1 ? (scale - 1) * NAME_FONT_PX * zoom / 2 : 0;
+      return next([C, X, Y - raise, zoom, { ...options, fontSizeZoom: (options?.fontSizeZoom ?? zoom) * scale }]);
+    });
   }
 
   // src/ui/settingsScreen.ts
@@ -1873,6 +1964,7 @@
       initResizer();
       initWhisperDock();
       initMemberNumbers();
+      initCharacterNames();
       registerSettingsScreen();
       if (typeof CurrentScreen !== "undefined" && CurrentScreen === "ChatRoom") applyChatDimensions();
       log(`v${VERSION} loaded`);

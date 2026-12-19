@@ -1598,6 +1598,23 @@
     });
   }
 
+  // src/modules/characterNames.ts
+  function nameSizeSupported() {
+    return typeof globalThis.DrawCharacterName === "function";
+  }
+  function getNameSize() {
+    const i = settings.nameSize;
+    return typeof i === "number" && i >= 0 && i < NAME_SIZES.length ? Math.round(i) : DEFAULT_NAME_SIZE;
+  }
+  function setNameSize(index, persist = true) {
+    settings.nameSize = CommonClamp(Math.round(index), 0, NAME_SIZES.length - 1);
+    if (persist) saveSettings();
+  }
+  function setNameReadable(on) {
+    settings.nameReadable = on;
+    saveSettings();
+  }
+
   // src/ui/settingsScreen.ts
   var ROOT_ID = "bcc-settings";
   var CSS2 = `
@@ -1780,6 +1797,23 @@
     for (const size of CHAT_FONT_SIZES) ticks.append(el("span", void 0, size.label.replace(" (game default)", "")));
     t.append(ticks);
     body.append(t);
+    const n = card("Character names", "Size of the names under people in the room. Larger names help most in busy rooms, where everyone is drawn smaller. A long name stops growing before it runs into the person next to it. The map view keeps its own name tags.");
+    const nameBox = el("div");
+    nameBox.append(
+      slider(0, NAME_SIZES.length - 1, getNameSize(), (v) => NAME_SIZES[v].label, (v) => setNameSize(v, false), (v) => setNameSize(v))
+    );
+    const nameTicks = el("div", "bcc-s-ticks");
+    for (const size of NAME_SIZES) nameTicks.append(el("span", void 0, size.label.replace(" (game default)", "")));
+    nameBox.append(nameTicks);
+    nameBox.append(
+      toggleRow("Improve readability", "Puts a dark outline around each name, and lightens names whose colour is too dark to read. They keep their hue, so a dark red name turns a lighter red. Only you see the difference.", () => settings.nameReadable, setNameReadable)
+    );
+    if (!nameSizeSupported()) {
+      n.append(el("div", "bcc-s-note", "This needs version R135 of the game or later."));
+      nameBox.classList.add("bcc-s-disabled");
+    }
+    n.append(nameBox);
+    body.append(n);
     const foot = el("div", "bcc-s-foot");
     foot.append(`${MOD_FULL_NAME} v${VERSION} \xB7 `);
     const link = el("a", void 0, "Source and updates");

@@ -10,8 +10,14 @@ import { hook, HookPriority } from "../sdk";
 
 /** The game's name size before zoom */
 const NAME_FONT_PX = 30;
-/** The narrowest slot anyone gets is 400 wide before zoom; stay just inside it so neighbours' names don't touch */
-const MAX_NAME_WIDTH = 390;
+/** The largest a name gets on the game's 2000 x 1000 canvas, so it stays sensible in quiet rooms where people are drawn full size */
+const MAX_FONT_PX = 60;
+/** The narrowest slot the game gives anyone, before zoom; used when we don't know the real one */
+const NARROWEST_SLOT = 400;
+/** Space to leave between neighbours' names */
+const NAME_GAP = 10;
+/** Width of the slot the person being drawn has, while the room is being drawn */
+let slotWidth: number | null = null;
 
 /** Whether this game version lets the name size be changed (R135 and later) */
 export function nameSizeSupported(): boolean {
@@ -102,6 +108,19 @@ function inCharacterView(): boolean {
 export function initCharacterNames(): void {
     if (!nameSizeSupported()) return;
 
+    // The room's layout (the game's, ours or another mod's) tells its callback how much room each person has
+    hook("ChatRoomCharacterViewLoopCharacters", HookPriority.OVERRIDE_BEHAVIOR + 10, (args, next) => {
+        const [callback, ...rest] = args as [(index: number, x: number, y: number, space: number, zoom: number) => boolean | void, ...unknown[]];
+        try {
+            return next([(index: number, x: number, y: number, space: number, zoom: number) => {
+                slotWidth = space;
+                return callback(index, x, y, space, zoom);
+            }, ...rest]);
+        } finally {
+            slotWidth = null;
+        }
+    });
+
     hook("DrawCharacterName", HookPriority.OBSERVE, (args, next) => {
         if (!settings.nameReadable || CurrentScreen !== "ChatRoom") return next(args);
         outlining = true;
@@ -135,9 +154,12 @@ export function initCharacterNames(): void {
 
         const [C, X, Y, zoom, options] = args as [Character, number, number, number, { canvas?: CanvasRenderingContext2D; fontSizeZoom?: number }?];
         if (scale > 1) {
+            const normal = NAME_FONT_PX * zoom;
             // A long name stops growing where it would run into the next person
             const perPixel = widthPerPixel(CharacterNickname(C), options?.canvas ?? MainCanvas);
-            if (perPixel > 0) scale = Math.max(1, Math.min(scale, MAX_NAME_WIDTH / (NAME_FONT_PX * perPixel)));
+            const room = (slotWidth ?? NARROWEST_SLOT * zoom) - NAME_GAP;
+            const fits = perPixel > 0 ? room / (normal * perPixel) : scale;
+            scale = Math.max(1, Math.min(scale, fits, MAX_FONT_PX / normal));
         }
         // The name is centred on its line: raise a larger one so it grows upwards, not into the row below
         const raise = scale > 1 ? ((scale - 1) * NAME_FONT_PX * zoom) / 2 : 0;

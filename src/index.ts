@@ -3,6 +3,7 @@ import { loadSettings } from "./settings";
 import { initResizer, applyChatDimensions } from "./modules/resizer";
 import { initWhisperDock } from "./modules/whisperDock";
 import { initMemberNumbers } from "./modules/memberNumbers";
+import { initCharacterNames } from "./modules/characterNames";
 import { registerSettingsScreen } from "./ui/settingsScreen";
 
 declare global {
@@ -17,6 +18,7 @@ function start(): void {
         initResizer();
         initWhisperDock();
         initMemberNumbers();
+        initCharacterNames();
         registerSettingsScreen();
         if (typeof CurrentScreen !== "undefined" && CurrentScreen === "ChatRoom") applyChatDimensions();
         log(`v${VERSION} loaded`);

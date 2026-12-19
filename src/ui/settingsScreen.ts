@@ -1,9 +1,10 @@
 import {
-    settings, saveSettings, CHAT_FONT_SIZES, DEFAULT_SPLIT_PERCENT, MIN_SPLIT_PERCENT, MAX_SPLIT_PERCENT,
+    settings, saveSettings, CHAT_FONT_SIZES, NAME_SIZES, DEFAULT_SPLIT_PERCENT, MIN_SPLIT_PERCENT, MAX_SPLIT_PERCENT,
     MIN_DOCK_PERCENT, MAX_DOCK_PERCENT,
 } from "../settings";
 import { applyChatDimensions, setSplitPercent, getChatFontSize, setChatFontSize, qocResizerInCharge, qocFontInCharge } from "../modules/resizer";
 import { applyDockHeight, refreshWhisperDock } from "../modules/whisperDock";
+import { getNameSize, setNameSize, setNameReadable, nameSizeSupported } from "../modules/characterNames";
 import { MOD_FULL_NAME, VERSION, REPOSITORY } from "../sdk";
 
 const ROOT_ID = "bcc-settings";
@@ -198,6 +199,25 @@ function render(): void {
     for (const size of CHAT_FONT_SIZES) ticks.append(el("span", undefined, size.label.replace(" (game default)", "")));
     t.append(ticks);
     body.append(t);
+
+    // Name size
+    const n = card("Character names", "Size of the names under people in the room. Larger names help most in busy rooms, where everyone is drawn smaller. A long name stops growing before it runs into the person next to it. The map view keeps its own name tags.");
+    const nameBox = el("div");
+    nameBox.append(
+        slider(0, NAME_SIZES.length - 1, getNameSize(), (v) => NAME_SIZES[v].label, (v) => setNameSize(v, false), (v) => setNameSize(v)),
+    );
+    const nameTicks = el("div", "bcc-s-ticks");
+    for (const size of NAME_SIZES) nameTicks.append(el("span", undefined, size.label.replace(" (game default)", "")));
+    nameBox.append(nameTicks);
+    nameBox.append(
+        toggleRow("Improve readability", "Puts a dark outline around each name, and lightens names whose colour is too dark to read. They keep their hue, so a dark red name turns a lighter red. Only you see the difference.", () => settings.nameReadable, setNameReadable),
+    );
+    if (!nameSizeSupported()) {
+        n.append(el("div", "bcc-s-note", "This needs version R135 of the game or later."));
+        nameBox.classList.add("bcc-s-disabled");
+    }
+    n.append(nameBox);
+    body.append(n);
 
     const foot = el("div", "bcc-s-foot");
     foot.append(`${MOD_FULL_NAME} v${VERSION} · `);

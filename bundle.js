@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   // src/sdk.ts
-  var VERSION = "1.1.5";
+  var VERSION = "1.2.0";
   var MOD_NAME = "BetterChat";
   var MOD_FULL_NAME = "Better Chat";
   var REPOSITORY = "https://github.com/TheSecretCoder123/BetterChat";

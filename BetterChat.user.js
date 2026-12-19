@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Better Chat
 // @namespace https://www.bondageprojects.com/
-// @version 1.1.5
+// @version 1.2.0
 // @description A resizable chat, adjustable text size and separate whisper panels for BC
 // @author TheSecretCoder123
 // @match *://*.bondageprojects.com/*

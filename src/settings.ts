@@ -20,6 +20,16 @@ export const CHAT_FONT_SIZES: { label: string; scale: number }[] = [
 ];
 export const DEFAULT_CHAT_FONT_SIZE = 3;
 
+/** Sizes for the names under people in the room, as multiples of the game's own size */
+export const NAME_SIZES: { label: string; scale: number }[] = [
+    { label: "Small", scale: 0.8 },
+    { label: "Normal (game default)", scale: 1 },
+    { label: "Large", scale: 1.25 },
+    { label: "Very Large", scale: 1.5 },
+    { label: "Huge", scale: 2 },
+];
+export const DEFAULT_NAME_SIZE = 1;
+
 export const DEFAULT_DOCK_PERCENT = 35;
 export const MIN_DOCK_PERCENT = 15;
 export const MAX_DOCK_PERCENT = 70;
@@ -33,6 +43,10 @@ export interface BetterChatSettings {
     };
     /** Index into CHAT_FONT_SIZES */
     fontSize: number;
+    /** Index into NAME_SIZES */
+    nameSize: number;
+    /** Outline the names under people and lighten the ones too dark to read */
+    nameReadable: boolean;
     whispers: {
         enabled: boolean;
         /** Whisper panel height, as a percentage of the chat column */
@@ -52,6 +66,8 @@ function defaults(): BetterChatSettings {
     return {
         resizer: { enabled: true, splitPercent: DEFAULT_SPLIT_PERCENT, showDivider: true },
         fontSize: DEFAULT_CHAT_FONT_SIZE,
+        nameSize: DEFAULT_NAME_SIZE,
+        nameReadable: false,
         whispers: { enabled: true, dockPercent: DEFAULT_DOCK_PERCENT, collapsed: false },
         roomMessages: { memberNumbers: true },
     };
@@ -71,6 +87,8 @@ function sanitise(raw: any): BetterChatSettings {
             showDivider: typeof raw?.resizer?.showDivider === "boolean" ? raw.resizer.showDivider : d.resizer.showDivider,
         },
         fontSize: savedNumber(raw?.fontSize, 0, CHAT_FONT_SIZES.length - 1, d.fontSize),
+        nameSize: savedNumber(raw?.nameSize, 0, NAME_SIZES.length - 1, d.nameSize),
+        nameReadable: typeof raw?.nameReadable === "boolean" ? raw.nameReadable : d.nameReadable,
         whispers: {
             enabled: typeof raw?.whispers?.enabled === "boolean" ? raw.whispers.enabled : d.whispers.enabled,
             dockPercent: savedNumber(raw?.whispers?.dockPercent, MIN_DOCK_PERCENT, MAX_DOCK_PERCENT, d.whispers.dockPercent),

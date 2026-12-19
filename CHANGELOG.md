@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 (December 2026)
+
+### Added
+
+- **Character name size:** choose how large the names under people in the room are, from Small to Huge. Handy in busy rooms, where everyone is drawn smaller. Larger names grow upwards so the next row doesn't cover them, and a long name stops growing before it runs into the person next to it. The map view keeps its own name tags. Needs R135.
+- **Improve readability (names):** puts a dark outline around names in the room and lightens the ones too dark to read, such as dark red on a dark floor, while keeping their hue. Off by default, and only you see the difference. Needs R135.
+
 ## 1.1.5 (December 2026)
 
 ### Fixed

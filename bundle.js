@@ -56,6 +56,14 @@
     { label: "Very Large", scale: 1.2 }
   ];
   var DEFAULT_CHAT_FONT_SIZE = 3;
+  var NAME_SIZES = [
+    { label: "Small", scale: 0.8 },
+    { label: "Normal (game default)", scale: 1 },
+    { label: "Large", scale: 1.25 },
+    { label: "Very Large", scale: 1.5 },
+    { label: "Huge", scale: 2 }
+  ];
+  var DEFAULT_NAME_SIZE = 1;
   var DEFAULT_DOCK_PERCENT = 35;
   var MIN_DOCK_PERCENT = 15;
   var MAX_DOCK_PERCENT = 70;
@@ -65,6 +73,8 @@
     return {
       resizer: { enabled: true, splitPercent: DEFAULT_SPLIT_PERCENT, showDivider: true },
       fontSize: DEFAULT_CHAT_FONT_SIZE,
+      nameSize: DEFAULT_NAME_SIZE,
+      nameReadable: false,
       whispers: { enabled: true, dockPercent: DEFAULT_DOCK_PERCENT, collapsed: false },
       roomMessages: { memberNumbers: true }
     };
@@ -81,6 +91,8 @@
         showDivider: typeof raw?.resizer?.showDivider === "boolean" ? raw.resizer.showDivider : d.resizer.showDivider
       },
       fontSize: savedNumber(raw?.fontSize, 0, CHAT_FONT_SIZES.length - 1, d.fontSize),
+      nameSize: savedNumber(raw?.nameSize, 0, NAME_SIZES.length - 1, d.nameSize),
+      nameReadable: typeof raw?.nameReadable === "boolean" ? raw.nameReadable : d.nameReadable,
       whispers: {
         enabled: typeof raw?.whispers?.enabled === "boolean" ? raw.whispers.enabled : d.whispers.enabled,
         dockPercent: savedNumber(raw?.whispers?.dockPercent, MIN_DOCK_PERCENT, MAX_DOCK_PERCENT, d.whispers.dockPercent),

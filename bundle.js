@@ -59,9 +59,9 @@
   var NAME_SIZES = [
     { label: "Small", scale: 0.8 },
     { label: "Normal (game default)", scale: 1 },
-    { label: "Large", scale: 1.25 },
-    { label: "Very Large", scale: 1.5 },
-    { label: "Huge", scale: 2 }
+    { label: "Large", scale: 1.5 },
+    { label: "Very Large", scale: 2 },
+    { label: "Huge", scale: 3 }
   ];
   var DEFAULT_NAME_SIZE = 1;
   var DEFAULT_DOCK_PERCENT = 35;

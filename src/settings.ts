@@ -24,9 +24,9 @@ export const DEFAULT_CHAT_FONT_SIZE = 3;
 export const NAME_SIZES: { label: string; scale: number }[] = [
     { label: "Small", scale: 0.8 },
     { label: "Normal (game default)", scale: 1 },
-    { label: "Large", scale: 1.25 },
-    { label: "Very Large", scale: 1.5 },
-    { label: "Huge", scale: 2 },
+    { label: "Large", scale: 1.5 },
+    { label: "Very Large", scale: 2 },
+    { label: "Huge", scale: 3 },
 ];
 export const DEFAULT_NAME_SIZE = 1;
 

@@ -1,6 +1,6 @@
 {
   "name": "better-chat",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Better Chat - a resizable chat, adjustable text size and separate whisper panels for BC",
   "private": true,
   "scripts": {

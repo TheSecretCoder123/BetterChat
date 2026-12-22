@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.2 (December 2026)
+
+### Fixed
+
+- **Arousal haze and vibrator effect fill the whole room panel.** With the chat resizer on, 1.1.5 stretched them only as far as the characters, which left clear strips above and below. They now run from top to bottom, however many people are in the room.
+
 ## 1.2.1 (December 2026)
 
 ### Changed
